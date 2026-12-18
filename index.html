@@ -1,0 +1,47 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <link rel="stylesheet" href="mygame.css">
+  <title>MAGIC ADVENTURE</title>
+</head>
+
+<body>
+
+  <canvas id="stage" width="1280" height="720"></canvas>
+  <p id="info"></p>
+
+  <!-- 基本システム -->
+  <script src="stage.js"></script>
+  <script src="background.js"></script>
+  <script src="tools.js"></script>
+  <script src="player.js"></script>
+
+  <!-- 敵関連 -->
+  <script src="enemy.js"></script>
+  <script src="enemy_movement.js"></script>
+  <script src="enemy_draw.js"></script>
+  <script src="enemy_collision.js"></script>
+
+  <!-- ギミック・攻撃 -->
+
+  <script src="wall.js"></script>
+  <script src="bullet.js"></script>
+  <script src="mouse.js"></script>
+
+  <!-- ゲームデータ -->
+  <script src="stage1_data.js"></script>
+
+  <!-- ゲームシステム -->
+  <script src="game_flow.js"></script>
+  <script src="heal.js"></script>
+  <script src="combo.js"></script>
+  <script src="effects.js"></script>
+  <script src="ui.js"></script>
+
+  <!-- 最後に読み込む -->
+  <script src="main.js"></script>
+
+</body>
+</html>
