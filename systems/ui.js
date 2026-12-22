@@ -122,25 +122,62 @@ function drawPause() {
 }
 
 
-// ========================================
-// ゲームクリア画面
-// ========================================
+
+ // ========================================
+ // ゲームクリア画面
+ // ========================================
 
 function drawStageClear() {
 
-  ctx.save();
-
-  ctx.fillStyle = "rgba(5, 10, 25, 0.65)";
+  ctx.fillStyle = "rgba(5, 10, 25, 0.75)";
   ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
-  drawMessage(
+  ctx.save();
+
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  // メインタイトル
+  ctx.shadowColor = "#8ceee9";
+  ctx.shadowBlur = 25;
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 42px serif";
+
+  ctx.fillText(
     "GAME CLEAR!",
-    "CONGRATULATIONS!"
+    VIEW_W / 2,
+    VIEW_H / 2 - 40
+  );
+
+  // サブタイトル
+  ctx.shadowBlur = 8;
+  ctx.fillStyle = "#b9d8e8";
+  ctx.font = "16px serif";
+
+  ctx.fillText(
+    "CONGRATULATIONS!",
+    VIEW_W / 2,
+    VIEW_H / 2 + 15
+  );
+
+  // 自動でタイトルに戻る案内
+  ctx.shadowBlur = 12;
+  ctx.shadowColor = "#ffe7a3";
+
+  ctx.fillStyle = "#ffe7a3";
+  ctx.font = "bold 14px sans-serif";
+
+  ctx.fillText(
+    "RETURNING TO TITLE...",
+    VIEW_W / 2,
+    VIEW_H / 2 + 75
   );
 
   ctx.restore();
 
 }
+
 
 
 // ========================================
@@ -208,6 +245,173 @@ function drawTitle() {
     "PRESS ENTER TO START",
     VIEW_W / 2,
     VIEW_H / 2 + 85
+  );
+
+  ctx.restore();
+
+}
+
+
+
+// ========================================
+// ステージ選択画面
+// ========================================
+
+function drawStageSelect() {
+
+  ctx.fillStyle = "rgba(5, 10, 25, 0.88)";
+  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+
+  ctx.save();
+
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  // タイトル
+  ctx.shadowColor = "#8ceee9";
+  ctx.shadowBlur = 18;
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 30px serif";
+
+  ctx.fillText(
+    "SELECT STAGE",
+    VIEW_W / 2,
+    55
+  );
+
+  ctx.shadowBlur = 0;
+
+  ctx.fillStyle = "#b9d8e8";
+  ctx.font = "12px serif";
+
+  ctx.fillText(
+    "CHOOSE YOUR ADVENTURE",
+    VIEW_W / 2,
+    85
+  );
+
+
+  // ----------------------------------------
+  // ステージ選択カード
+  // ----------------------------------------
+
+  const stages = [
+    {
+      id: "tutorial",
+      title: "01  TUTORIAL STAGE",
+      description: "Explore the ancient ruins.",
+      status: "AVAILABLE"
+    },
+    {
+      id: "boss",
+      title: "02  BOSS STAGE",
+      description: "Challenge a mysterious guardian.",
+      status: "IN DEVELOPMENT"
+    }
+  ];
+
+  const cardY = [120, 205];
+
+  for (let i = 0; i < stages.length; i++) {
+
+    const stage = stages[i];
+
+    const selected = selectedStage === stage.id;
+
+    const x = 100;
+    const y = cardY[i];
+    const w = 440;
+    const h = 65;
+
+    // カード背景
+    ctx.fillStyle = selected
+      ? "rgba(80, 100, 130, 0.45)"
+      : "rgba(20, 35, 60, 0.65)";
+
+    ctx.fillRect(x, y, w, h);
+
+    // 枠
+    ctx.strokeStyle = selected
+      ? "#ffe7a3"
+      : "rgba(185, 216, 232, 0.4)";
+
+    ctx.lineWidth = selected ? 2 : 1;
+    ctx.strokeRect(x, y, w, h);
+
+    // 選択マーク
+    if (selected) {
+
+      ctx.fillStyle = "#ffe7a3";
+      ctx.font = "bold 16px sans-serif";
+
+      ctx.fillText(
+        "▶",
+        x + 20,
+        y + h / 2
+      );
+
+    }
+
+    // ステージ名
+    ctx.textAlign = "left";
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 16px serif";
+
+    ctx.fillText(
+      stage.title,
+      x + 45,
+      y + 23
+    );
+
+    // 説明
+    ctx.fillStyle = "#b9d8e8";
+    ctx.font = "11px sans-serif";
+
+    ctx.fillText(
+      stage.description,
+      x + 45,
+      y + 45
+    );
+
+    // ステータス
+    ctx.textAlign = "right";
+
+    ctx.fillStyle = stage.id === "tutorial"
+      ? "#a8e6c1"
+      : "#d9bd7b";
+
+    ctx.font = "bold 9px sans-serif";
+
+    ctx.fillText(
+      stage.status,
+      x + w - 12,
+      y + 18
+    );
+
+  }
+
+
+  // 操作説明
+  ctx.textAlign = "center";
+
+  ctx.fillStyle = "#ffe7a3";
+  ctx.font = "bold 12px sans-serif";
+
+  ctx.fillText(
+    "↑ / ↓  SELECT     ENTER  CONFIRM",
+    VIEW_W / 2,
+    305
+  );
+
+  ctx.fillStyle = "#b9d8e8";
+  ctx.font = "10px sans-serif";
+
+  ctx.fillText(
+    "ESC  BACK TO TITLE",
+    VIEW_W / 2,
+    330
   );
 
   ctx.restore();
@@ -320,19 +524,47 @@ function drawHud() {
 
   const rightX = VIEW_W - panelW - 10;
 
-  drawPanel(rightX, panelY, panelW, 100);
+  drawPanel(rightX, panelY, panelW, 135);
 
   ctx.font = "bold 9px serif";
   ctx.fillStyle = gold;
   ctx.fillText("✧ STATUS ✧", rightX + 10, 27);
 
+  // ----------------------------------------
+// 敵・浮遊装置の残り数
+// ----------------------------------------
+
+ctx.font = "9px serif";
+ctx.fillStyle = blue;
+
+if (bossStageActive) {
+
+  ctx.fillText(
+    "DEVICES LEFT",
+    rightX + 10,
+    45
+  );
+
+  ctx.font = "bold 19px monospace";
+  ctx.fillStyle = paleGold;
+
+  ctx.fillText(
+    getRemainingDevices() + " / " + DEVICE_TOTAL,
+    rightX + 10,
+    70
+  );
+
+} else {
+
   const remainingEnemies = enemies.filter(
     enemy => enemy.alive
   ).length;
 
-  ctx.font = "9px serif";
-  ctx.fillStyle = blue;
-  ctx.fillText("ENEMIES LEFT", rightX + 10, 45);
+  ctx.fillText(
+    "ENEMIES LEFT",
+    rightX + 10,
+    45
+  );
 
   ctx.font = "bold 23px monospace";
   ctx.fillStyle = paleGold;
@@ -342,6 +574,8 @@ function drawHud() {
     rightX + 10,
     70
   );
+
+}
 
   ctx.strokeStyle = "rgba(217, 189, 123, 0.5)";
   ctx.beginPath();

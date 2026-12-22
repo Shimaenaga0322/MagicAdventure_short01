@@ -94,6 +94,7 @@ function shoot() {
   };
 
   // 射撃アニメーション開始
+  playSE("magic");
   startShootAnimation();
 
   shootTimer = SHOOT_TIME;

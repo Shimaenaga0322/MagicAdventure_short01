@@ -12,36 +12,82 @@
   <canvas id="stage" width="1280" height="720"></canvas>
   <p id="info"></p>
 
-  <!-- 基本システム -->
-  <script src="stage.js"></script>
-  <script src="background.js"></script>
-  <script src="tools.js"></script>
-  <script src="player.js"></script>
+ <!-- ============================== -->
+<!-- 基本システム -->
+<!-- ============================== -->
 
-  <!-- 敵関連 -->
-  <script src="enemy.js"></script>
-  <script src="enemy_movement.js"></script>
-  <script src="enemy_draw.js"></script>
-  <script src="enemy_collision.js"></script>
+<script src="core/stage.js"></script>
+<script src="core/background.js"></script>
+<script src="core/tools.js"></script>
 
-  <!-- ギミック・攻撃 -->
+<!-- ============================== -->
+<!-- プレイヤー -->
+<!-- ============================== -->
 
-  <script src="wall.js"></script>
-  <script src="bullet.js"></script>
-  <script src="mouse.js"></script>
+<script src="player/player.js"></script>
 
-  <!-- ゲームデータ -->
-  <script src="stage1_data.js"></script>
+<!-- ============================== -->
+<!-- 敵関連 -->
+<!-- ============================== -->
 
-  <!-- ゲームシステム -->
-  <script src="game_flow.js"></script>
-  <script src="heal.js"></script>
-  <script src="combo.js"></script>
-  <script src="effects.js"></script>
-  <script src="ui.js"></script>
+<script src="enemies/enemy.js"></script>
+<script src="enemies/enemy_movement.js"></script>
+<script src="enemies/enemy_draw.js"></script>
+<script src="enemies/enemy_collision.js"></script>
 
-  <!-- 最後に読み込む -->
-  <script src="main.js"></script>
+<!-- ============================== -->
+<!-- ギミック・攻撃 -->
+<!-- ============================== -->
+
+<script src="gimmick/wall.js"></script>
+<script src="gimmick/bullet.js"></script>
+<script src="gimmick/mouse.js"></script>
+
+<!-- ============================== -->
+<!-- ゲームデータ -->
+<!-- ============================== -->
+
+<script src="stages/stage1_data.js"></script>
+<script src="stages/boss_stage.js"></script>
+
+<!-- ============================== -->
+<!-- ボス関連 -->
+<!-- ============================== -->
+
+<script src="boss/floating_device.js"></script>
+<script src="boss/boss_assets.js"></script>
+<script src="boss/boss.js"></script>
+<script src="boss/boss_combat.js"></script>
+<script src="boss/boss_background.js"></script>
+<script src="boss/boss_intro.js"></script>
+
+<!-- ============================== -->
+<!-- ボスの攻撃 -->
+<!-- ============================== -->
+
+<script src="boss/attacks/boss_lightning.js"></script>
+<script src="boss/attacks/boss_laser.js"></script>
+<script src="boss/attacks/boss_gravity.js"></script>
+<script src="boss/attacks/boss_attacks.js"></script>
+
+<!-- ============================== -->
+<!-- ゲームシステム -->
+<!-- ============================== -->
+
+<script src="systems/game_flow.js"></script>
+<script src="systems/bgm.js"></script>
+<script src="systems/se.js"></script>
+<script src="systems/heal.js"></script>
+<script src="systems/combo.js"></script>
+<script src="systems/effects.js"></script>
+<script src="systems/dev_tools.js"></script>
+<script src="systems/ui.js"></script>
+
+<!-- ============================== -->
+<!-- 最後に読み込む -->
+<!-- ============================== -->
+
+<script src="main.js"></script>
 
 </body>
 </html>

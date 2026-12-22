@@ -1,16 +1,23 @@
 
 // ========================================
-// クリックでもゲーム開始・リスタート
+// クリック操作
 // ========================================
 
 canvas.addEventListener("pointerdown", () => {
 
-  if (
-    gameState === "title" ||
-    gameState === "gameover" ||
-    gameState === "stageclear"
-  ) {
-    startGame();
+  if (gameState === "title") {
+    openStageSelect();
+    return;
+  }
+
+  if (gameState === "gameover") {
+    cleanupBossStage();
+    gameState = "title";
+    return;
+  }
+
+  if (gameState === "select") {
+    startSelectedStage();
   }
 
 });
@@ -19,39 +26,65 @@ ctx.imageSmoothingEnabled = false;
 
 
 // ========================================
-// ゲーム全体の更新
+// クリア画面の表示時間
+// ========================================
+
+let clearTimer = 0;
+const CLEAR_WAIT_TIME = 3;
+
+
+// ========================================
+// 更新
 // ========================================
 
 function update(dt) {
 
-  // プレイ中でなければ動かさない
+  // 画面揺れ更新
+  updateBossShake(dt);
+
+  // BGM更新
+  updateBGM();
+
+  // ボス登場イントロ
+  if (gameState === "bossIntro") {
+    updateBossIntro(dt);
+    return;
+  }
+
+  if (gameState === "gameover") {
+  if (currentBGMKey !== "gameover") {
+    playBGM("gameover", false);
+  }
+  return;
+}
+
+  if (gameState === "stageclear") {
+
+    clearTimer -= dt;
+
+    if (clearTimer <= 0) {
+      gameState = "title";
+    }
+
+    return;
+  }
+
   if (gameState !== "play") {
     return;
   }
 
-  // ========================================
   // ヒットストップ
-  // ========================================
-
   if (hitStopTimer > 0) {
     hitStopTimer -= dt;
     return;
   }
 
-  // プレイヤーの前回の足元を記録
   const prevBottom = player.y + player.h;
 
-
-  // ========================================
-  // プレイヤーと敵を動かす
-  // ========================================
-
+  // プレイヤーと敵
   updatePlayer(dt);
-
   updateCamera();
-
   updateCombo(dt);
-
   updateEnemies(dt);
 
   if (typeof updateBoss === "function") {
@@ -62,101 +95,144 @@ function update(dt) {
   updateHealEffects(dt);
   updateDefeatEffects(dt);
 
-
-  // ========================================
   // 当たり判定
-  // ========================================
-
   collideWithEnemies(prevBottom);
 
-
-
   updateBullets(dt);
+  updateFloatingDevices(dt);
+  updateBossVisual(dt);
+  updateBossCombat(dt);
+  updateBossAttacks(dt);
+  updateFloatingDeviceEffects(dt);
+  updateDevTool();
+
+  collideBulletsWithDevices();
   collideBullets();
+  
 
   if (typeof collideWithBoss === "function") {
     collideWithBoss(prevBottom);
   }
 
-
-  // ========================================
-  // ゲームオーバー判定
-  // ========================================
-
+  // ゲームオーバー
   if (player.hp <= 0) {
     gameState = "gameover";
     return;
   }
 
-
-  // ========================================
-  // 敵を全滅させたらクリア
-  // ========================================
-
+  // クリア判定
   const bossAlive =
     typeof boss === "object" &&
     boss !== null &&
     boss.alive;
 
-  if (enemies.length === 0 && !bossAlive) {
+  if (
+    !bossStageActive &&
+    enemies.length === 0 &&
+    !bossAlive
+  ) {
     gameState = "stageclear";
-    return;
   }
 
 }
 
 
 // ========================================
-// 描画：ゲーム画面を描く
+// 描画
 // ========================================
 
 function draw() {
 
-  // 1280×720の描画領域を640×360の座標で扱う
   ctx.setTransform(2, 0, 0, 2, 0, 0);
-
   ctx.clearRect(0, 0, 640, 360);
-
 
   // ========================================
   // 背景
   // ========================================
 
-  drawBackground();
+  if (bossStageActive) {
+    drawBossBackgroundBack();
+  } else {
+    drawBackground();
+  }
 
   ctx.save();
+
+  // ========================================
+  // 画面揺れ
+  // ========================================
 
   let shakeX = 0;
   let shakeY = 0;
 
-  if (
-    typeof bossShakeTimer === "number" &&
-    bossShakeTimer > 0
-  ) {
-    shakeX = (Math.random() - 0.5) * 8;
-    shakeY = (Math.random() - 0.5) * 8;
+  if (bossShakeTimer > 0) {
+
+    shakeX =
+      (Math.random() - 0.5) * bossShakePower;
+
+    shakeY =
+      (Math.random() - 0.5) * bossShakePower;
+
   }
 
   ctx.translate(-camera.x + shakeX, shakeY);
 
+  // ========================================
+  // ワールド座標の描画
+  // ========================================
+
+  if (bossIntroActive) {
+
+    // 浮遊装置
+    drawFloatingDevices();
+
+    // 浮遊装置の破壊エフェクト
+    drawFloatingDeviceEffects();
+
+    // ステージブロック
+    drawStage();
+
+    // 登場エフェクト
+    if (typeof drawBossIntroWorld === "function") {
+      drawBossIntroWorld();
+    }
+
+    // ボス本体
+    drawAncientBoss();
+
+  } else {
+
+    // ボス本体
+    drawAncientBoss();
+
+    // ステージブロック
+    drawStage();
+
+    // 浮遊装置
+    drawFloatingDevices();
+
+    // 浮遊装置の破壊エフェクト
+    drawFloatingDeviceEffects();
+
+  }
 
   // ========================================
-  // ステージとキャラクター
+  // プレイヤー・敵など
   // ========================================
 
-  drawStage();
-
-  if (gameState !== "title") {
+  if (
+    gameState !== "title" &&
+    gameState !== "select"
+  ) {
 
     drawPlayer();
+
+    drawBossAttacks();
 
     drawHealItems();
     drawHealEffects();
 
-  
-
     drawWalls();
-
     drawEnemies();
 
     if (typeof drawBoss === "function") {
@@ -168,39 +244,66 @@ function draw() {
     }
 
     drawDefeatEffects();
-
     drawBullets();
-
   }
 
   ctx.restore();
 
+  // ========================================
+  // 前景
+  // ========================================
+
+  if (bossStageActive) {
+    drawBossBackgroundFront();
+  }
 
   // ========================================
-  // 画面固定の描画
+  // イントロの画面固定演出
+  // ========================================
+
+  if (typeof drawBossIntroOverlay === "function") {
+    drawBossIntroOverlay();
+  }
+
+  // ========================================
+  // 通常UI
   // ========================================
 
   if (gameState === "title") {
     drawTitle();
   }
 
-  if (gameState !== "title") {
+  if (gameState === "select") {
+    drawStageSelect();
+  }
+
+  if (
+    gameState === "play" ||
+    gameState === "pause" ||
+    gameState === "stageclear" ||
+    gameState === "gameover"
+  ) {
 
     drawHud();
 
+        drawHud();
+
+    // ボスHUD
     if (typeof drawBossHud === "function") {
       drawBossHud();
     }
 
+    // ASTRALIS体力バー
+    if (typeof drawBossCombatHud === "function") {
+      drawBossCombatHud();
+    }
   }
 
-  drawCombo();
-  drawComboBreakEffects();
-
-
-  // ========================================
-  // ゲーム状態ごとのメッセージ
-  // ========================================
+  if (gameState === "play") {
+    drawCombo();
+    drawComboBreakEffects();
+    drawAim();
+  }
 
   if (gameState === "stageclear") {
     drawStageClear();
@@ -214,15 +317,7 @@ function draw() {
     drawPause();
   }
 
-
-  // ========================================
-  // 照準
-  // ========================================
-
-  if (gameState === "play") {
-    drawAim();
-  }
-
+  drawDevTool();
 }
 
 
@@ -247,7 +342,6 @@ function loop(now) {
   last = now;
 
   update(dt);
-
   draw();
 
   requestAnimationFrame(loop);
@@ -256,24 +350,64 @@ function loop(now) {
 
 
 // ========================================
-// キーボードイベント
+// キーボード操作
 // ========================================
 
 document.addEventListener("keydown", (e) => {
 
-  if (e.code === "Enter") {
+  // タイトル
+  if (gameState === "title") {
 
-    if (
-      gameState === "title" ||
-      gameState === "gameover" ||
-      gameState === "stageclear"
-    ) {
-      startGame();
+    if (e.code === "Enter") {
+      openStageSelect();
     }
 
     return;
   }
 
+  // ステージ選択
+  if (gameState === "select") {
+
+    if (
+      e.code === "ArrowUp" ||
+      e.code === "ArrowDown"
+    ) {
+
+      e.preventDefault();
+
+      selectedStage =
+        selectedStage === "tutorial"
+          ? "boss"
+          : "tutorial";
+
+    }
+
+    if (e.code === "Enter") {
+      startSelectedStage();
+    }
+
+    if (e.code === "Escape") {
+      gameState = "title";
+    }
+
+    return;
+  }
+
+  // ゲームオーバー
+  if (gameState === "gameover") {
+
+    if (e.code === "Enter") {
+
+      cleanupBossStage();
+
+      gameState = "title";
+
+    }
+
+    return;
+  }
+
+  // ポーズ
   if (e.code === "KeyP") {
 
     if (gameState === "play") {
