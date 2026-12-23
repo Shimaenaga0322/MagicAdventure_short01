@@ -3,21 +3,79 @@
 // クリック操作
 // ========================================
 
-canvas.addEventListener("pointerdown", () => {
+canvas.addEventListener("pointerdown", (event) => {
 
+  const rect = canvas.getBoundingClientRect();
+
+  const mouseX = (event.clientX - rect.left) * (640 / rect.width);
+  const mouseY = (event.clientY - rect.top) * (360 / rect.height);
+
+  // タイトル
   if (gameState === "title") {
     openStageSelect();
     return;
   }
 
+  // ゲームオーバー
   if (gameState === "gameover") {
     cleanupBossStage();
     gameState = "title";
     return;
   }
 
+  // ポーズ画面
+  if (gameState === "pause") {
+
+    if (
+      mouseX >= 180 &&
+      mouseX <= 460 &&
+      mouseY >= 250 &&
+      mouseY <= 310
+    ) {
+      cleanupBossStage();
+      gameState = "title";
+    }
+
+    return;
+  }
+
+  // ステージ選択
   if (gameState === "select") {
-    startSelectedStage();
+
+    // Tutorialカード
+    if (
+      mouseX >= 100 &&
+      mouseX <= 540 &&
+      mouseY >= 120 &&
+      mouseY <= 185
+    ) {
+
+      if (selectedStage === "tutorial") {
+        startSelectedStage();
+      } else {
+        selectStage("tutorial");
+      }
+
+      return;
+    }
+
+    // Bossカード
+    if (
+      mouseX >= 100 &&
+      mouseX <= 540 &&
+      mouseY >= 205 &&
+      mouseY <= 270
+    ) {
+
+      if (selectedStage === "boss") {
+        startSelectedStage();
+      } else {
+        selectStage("boss");
+      }
+
+      return;
+    }
+
   }
 
 });
@@ -44,6 +102,12 @@ function update(dt) {
 
   // BGM更新
   updateBGM();
+
+    // ボス撃破演出
+  if (gameState === "bossDefeat") {
+    updateBossDefeat(dt);
+    return;
+  }
 
   // ボス登場イントロ
   if (gameState === "bossIntro") {
@@ -221,9 +285,10 @@ function draw() {
   // ========================================
 
   if (
-    gameState !== "title" &&
-    gameState !== "select"
-  ) {
+  gameState !== "title" &&
+  gameState !== "select" &&
+  gameState !== "bossDefeat"
+) {
 
     drawPlayer();
 
@@ -285,8 +350,6 @@ function draw() {
   ) {
 
     drawHud();
-
-        drawHud();
 
     // ボスHUD
     if (typeof drawBossHud === "function") {

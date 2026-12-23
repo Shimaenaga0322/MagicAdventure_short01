@@ -94,7 +94,7 @@ function drawPause() {
   ctx.fillText(
     "PAUSED",
     VIEW_W / 2,
-    VIEW_H / 2 - 35
+    VIEW_H / 2 - 55
   );
 
   ctx.shadowBlur = 8;
@@ -104,7 +104,7 @@ function drawPause() {
   ctx.fillText(
     "GAME PAUSED",
     VIEW_W / 2,
-    VIEW_H / 2 + 15
+    VIEW_H / 2 - 5
   );
 
   ctx.shadowBlur = 12;
@@ -114,7 +114,19 @@ function drawPause() {
   ctx.fillText(
     "PRESS P TO RESUME",
     VIEW_W / 2,
-    VIEW_H / 2 + 70
+    VIEW_H / 2 + 40
+  );
+
+  // タイトルへ戻るボタン
+  ctx.shadowBlur = 15;
+  ctx.shadowColor = "#8ceee9";
+  ctx.fillStyle = "#8ceee9";
+  ctx.font = "bold 17px sans-serif";
+
+  ctx.fillText(
+    "[ TITLE SCREEN ]",
+    VIEW_W / 2,
+    VIEW_H / 2 + 85
   );
 
   ctx.restore();
@@ -400,7 +412,7 @@ function drawStageSelect() {
   ctx.font = "bold 12px sans-serif";
 
   ctx.fillText(
-    "↑ / ↓  SELECT     ENTER  CONFIRM",
+   "CLICK TO SELECT / CLICK AGAIN TO START",
     VIEW_W / 2,
     305
   );

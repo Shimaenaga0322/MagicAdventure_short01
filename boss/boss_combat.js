@@ -1,7 +1,6 @@
-
 // ========================================
 // BOSS COMBAT SYSTEM
-// ASTRALIS 専用戦闘システム
+// TUKURARETAMONO 専用戦闘システム
 // ========================================
 
 
@@ -35,10 +34,10 @@ const BOSS_COMBAT = {
   SHAKE_POWER: 22,
 
   // ゲージ演出
- HUD_X: 180,
-HUD_Y: 24,
-HUD_WIDTH: 260,
-HUD_HEIGHT: 10
+  HUD_X: 180,
+  HUD_Y: 24,
+  HUD_WIDTH: 260,
+  HUD_HEIGHT: 10
 
 };
 
@@ -58,19 +57,12 @@ let bossShakePower = 0;
 let bossCombat = {
 
   hp: BOSS_COMBAT.MAX_HP,
-
   stompUsed: false,
-
   reactivationTimer: 0,
-
   reactivating: false,
-
   hitFlash: 0,
-
   staggerTimer: 0,
-
   initialized: false,
-
   defeated: false
 
 };
@@ -83,23 +75,14 @@ let bossCombat = {
 function initializeBossCombat() {
 
   bossCombat = {
-
     hp: BOSS_COMBAT.MAX_HP,
-
     stompUsed: false,
-
     reactivationTimer: 0,
-
     reactivating: false,
-
     hitFlash: 0,
-
     staggerTimer: 0,
-
     initialized: true,
-
     defeated: false
-
   };
 
   bossShakeTimer = 0;
@@ -148,21 +131,15 @@ function getBossCoreHitbox() {
   if (!ancientBoss) return null;
 
   const boss = ancientBoss;
-
   const centerX = boss.x + boss.w / 2;
   const centerY =
     boss.y + boss.h * BOSS_COMBAT.CORE_Y_OFFSET;
 
   return {
-
     x: centerX - BOSS_COMBAT.CORE_WIDTH / 2,
-
     y: centerY - BOSS_COMBAT.CORE_HEIGHT / 2,
-
     w: BOSS_COMBAT.CORE_WIDTH,
-
     h: BOSS_COMBAT.CORE_HEIGHT
-
   };
 
 }
@@ -176,9 +153,7 @@ function collideWithBoss(prevBottom) {
 
   if (!bossStageActive) return;
   if (!ancientBoss) return;
-
   if (bossCombat.defeated) return;
-
   if (bossCombat.reactivating) return;
 
   // バリアがある間はダメージ不可
@@ -191,7 +166,6 @@ function collideWithBoss(prevBottom) {
   if (player.vy <= 0) return;
 
   const core = getBossCoreHitbox();
-
   if (!core) return;
 
   const playerBottom = player.y + player.h;
@@ -229,7 +203,6 @@ function cancelBossAttack() {
   // 現在の攻撃を消去
   bossAttackState.type = "none";
   bossAttackState.phase = "wait";
-
   bossAttackState.timer = 0;
 
   // 少しの間、次の攻撃を開始させない
@@ -262,7 +235,6 @@ function damageBossByStomp(core) {
   // プレイヤーを跳ね返す
   player.y = core.y - player.h;
   player.vy = -BOSS_COMBAT.STOMP_BOUNCE;
-
   player.isGrounded = false;
   player.jumpsLeft = MAX_JUMPS;
 
@@ -277,7 +249,6 @@ function damageBossByStomp(core) {
   // 画面揺れ
   bossShakeTimer =
     BOSS_COMBAT.SHAKE_DURATION;
-
   bossShakePower =
     BOSS_COMBAT.SHAKE_POWER;
 
@@ -295,7 +266,7 @@ function damageBossByStomp(core) {
   }
 
   console.log(
-    "ASTRALIS HIT! HP:",
+    "TUKURARETAMONO HIT! HP:",
     bossCombat.hp
   );
 
@@ -308,8 +279,14 @@ function damageBossByStomp(core) {
     bossCombat.reactivating = false;
     bossCombat.reactivationTimer = 0;
 
-    clearTimer = CLEAR_WAIT_TIME;
-    gameState = "stageclear";
+    // 即座にクリアせず、Boss.jsの撃破演出を開始
+    if (typeof startBossDefeat === "function") {
+      startBossDefeat();
+    } else {
+      // 念のため演出関数がない場合の安全策
+      clearTimer = CLEAR_WAIT_TIME;
+      gameState = "stageclear";
+    }
 
     return;
 
@@ -317,9 +294,13 @@ function damageBossByStomp(core) {
 
   // 一定時間後に装置を復活させる
   bossCombat.reactivating = true;
-
   bossCombat.reactivationTimer =
     BOSS_COMBAT.REACTIVATE_TIME;
+
+  // 浮遊装置の復活演出を開始
+  if (typeof startFloatingDeviceRevival === "function") {
+    startFloatingDeviceRevival();
+  }
 
 }
 
@@ -332,53 +313,40 @@ function updateBossCombat(dt) {
 
   // ボスステージ外では初期化待ち
   if (!bossStageActive) {
-
     bossCombat.initialized = false;
-
     return;
-
   }
 
   // ステージ開始後、最初の更新で初期化
   if (!bossCombat.initialized) {
-
     initializeBossCombat();
-
   }
+
+  // 撃破後は戦闘用タイマーを更新しない
+  if (bossCombat.defeated) return;
 
   // ヒット演出
   if (bossCombat.hitFlash > 0) {
-
     bossCombat.hitFlash -= dt;
-
     if (bossCombat.hitFlash < 0) {
       bossCombat.hitFlash = 0;
     }
-
   }
 
   // ひるみ時間
   if (bossCombat.staggerTimer > 0) {
-
     bossCombat.staggerTimer -= dt;
-
     if (bossCombat.staggerTimer < 0) {
       bossCombat.staggerTimer = 0;
     }
-
   }
 
   // 装置復活待ち
   if (bossCombat.reactivating) {
-
     bossCombat.reactivationTimer -= dt;
-
     if (bossCombat.reactivationTimer <= 0) {
-
       reactivateBossBarrier();
-
     }
-
   }
 
 }
@@ -392,8 +360,12 @@ function reactivateBossBarrier() {
 
   if (bossCombat.defeated) return;
 
-  // 浮遊装置4機を再生成
-  initializeFloatingDevices();
+  // 復活演出を完了し、装置とバリアを確定
+  if (typeof finishFloatingDeviceRevival === "function") {
+    finishFloatingDeviceRevival();
+  } else {
+    initializeFloatingDevices();
+  }
 
   // バリア演出状態をリセット
   barrierBreakTimer = 0;
@@ -402,19 +374,15 @@ function reactivateBossBarrier() {
 
   // ボスの装置監視数も初期状態に戻す
   if (ancientBoss) {
-
-    ancientBoss.observedDeviceCount =
-      DEVICE_TOTAL;
-
+    ancientBoss.observedDeviceCount = DEVICE_TOTAL;
   }
 
   // 次の踏みつけに備える
   bossCombat.stompUsed = false;
-
   bossCombat.reactivating = false;
   bossCombat.reactivationTimer = 0;
 
-  console.log("ASTRALIS BARRIER REACTIVATED!");
+  console.log("TUKURARETAMONO BARRIER REACTIVATED!");
 
 }
 
@@ -427,8 +395,6 @@ function drawBossCombatHud() {
 
   if (!bossStageActive) return;
   if (!bossCombat.initialized) return;
-
-
 
   const x = BOSS_COMBAT.HUD_X;
   const y = BOSS_COMBAT.HUD_Y;
@@ -447,7 +413,6 @@ function drawBossCombatHud() {
   ctx.fillRect(x - 4, y - 4, w + 8, h + 8);
 
   ctx.shadowBlur = 0;
-
   ctx.fillStyle = "#050b1a";
   ctx.fillRect(x, y, w, h);
 
@@ -464,57 +429,38 @@ function drawBossCombatHud() {
 
   ctx.shadowColor = "#56dfff";
   ctx.shadowBlur = 12;
-
   ctx.fillStyle = gradient;
-
-  ctx.fillRect(
-    x,
-    y,
-    w * ratio,
-    h
-  );
+  ctx.fillRect(x, y, w * ratio, h);
 
   ctx.shadowBlur = 0;
-
   ctx.strokeStyle = "rgba(180,245,255,0.5)";
   ctx.lineWidth = 2;
 
   for (let i = 1; i < BOSS_COMBAT.MAX_HP; i++) {
-
-    const px =
-      x + w * i / BOSS_COMBAT.MAX_HP;
-
+    const px = x + w * i / BOSS_COMBAT.MAX_HP;
     ctx.beginPath();
     ctx.moveTo(px, y);
     ctx.lineTo(px, y + h);
     ctx.stroke();
-
   }
 
   ctx.strokeStyle = "#8beeff";
   ctx.lineWidth = 2;
-
-  ctx.strokeRect(
-    x - 4,
-    y - 4,
-    w + 8,
-    h + 8
-  );
+  ctx.strokeRect(x - 4, y - 4, w + 8, h + 8);
 
   ctx.textAlign = "center";
   ctx.textBaseline = "bottom";
-
   ctx.font = "bold 13px monospace";
   ctx.fillStyle = "#b9f7ff";
-
   ctx.shadowColor = "#35dfff";
   ctx.shadowBlur = 8;
 
   ctx.fillText(
-  "T U K U R A R E T A M O N O",
-  320,
-  y - 9
-);
+    "T U K U R A R E T A M O N O",
+    320,
+    y - 9
+  );
+
   ctx.textAlign = "right";
   ctx.font = "bold 12px monospace";
   ctx.fillStyle = "#ffffff";

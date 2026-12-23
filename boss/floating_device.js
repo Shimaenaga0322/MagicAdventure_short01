@@ -1,4 +1,3 @@
-
 // ========================================
 // FLOATING DEVICE
 // 古代兵器の浮遊装置
@@ -97,6 +96,22 @@ let deviceProjectiles = [];
 
 // ボスのバリア
 let bossBarrierActive = true;
+
+// ========================================
+// 装置復活演出の状態
+// ========================================
+
+let deviceRevival = null;
+
+const DEVICE_REVIVAL_POSITIONS = [
+  { x: 400, y: 190 },
+  { x: 750, y: 140 },
+  { x: 1100, y: 190 },
+  { x: 1400, y: 130 }
+];
+
+const DEVICE_REVIVAL_DURATION = 2.8;
+const DEVICE_REVIVAL_SPAWN_TIME = 2.05;
 
 
 // ========================================
@@ -510,6 +525,7 @@ function startDeviceAttack(device) {
   device.wavePreviousRadius = 0;
 
 }
+
 
 
 // ========================================
@@ -1229,6 +1245,236 @@ function drawDeviceShockwave(device) {
   ctx.restore();
 
 }
+// ========================================
+// FLOATING DEVICE REVIVAL
+// 浮遊装置の復活演出
+// ========================================
+
+function startFloatingDeviceRevival() {
+
+  const particles = [];
+
+  for (let i = 0; i < 96; i++) {
+    const index = i % DEVICE_TOTAL;
+    const target = DEVICE_REVIVAL_POSITIONS[index];
+    const angle = Math.random() * Math.PI * 2;
+    const distance = 100 + Math.random() * 190;
+
+    particles.push({
+      x: target.x + Math.cos(angle) * distance,
+      y: target.y + Math.sin(angle) * distance,
+      targetX: target.x,
+      targetY: target.y,
+      speed: 190 + Math.random() * 260,
+      size: 2 + Math.random() * 4,
+      phase: Math.random() * Math.PI * 2
+    });
+  }
+
+  deviceRevival = {
+    timer: 0,
+    initialized: false,
+    particles,
+    flashes: []
+  };
+
+  deviceProjectiles = [];
+
+}
+
+
+// ========================================
+// 復活演出の更新
+// ========================================
+
+function updateDeviceRevival(dt) {
+
+  if (!deviceRevival) return;
+
+  const revival = deviceRevival;
+  revival.timer += dt;
+
+  // エネルギー粒子を4つの装置位置へ収束させる
+  for (const p of revival.particles) {
+    const dx = p.targetX - p.x;
+    const dy = p.targetY - p.y;
+    const distance = Math.sqrt(dx * dx + dy * dy) || 1;
+    const speed = p.speed * (1 + revival.timer * 0.12);
+
+    p.x += dx / distance * speed * dt;
+    p.y += dy / distance * speed * dt;
+    p.phase += dt * 8;
+  }
+
+  // エネルギーが集まった後、4基を出現させる
+  if (!revival.initialized && revival.timer >= DEVICE_REVIVAL_SPAWN_TIME) {
+
+    initializeFloatingDevices();
+    revival.initialized = true;
+
+    revival.flashes = DEVICE_REVIVAL_POSITIONS.map(pos => ({
+      x: pos.x,
+      y: pos.y,
+      timer: 0.75,
+      maxTimer: 0.75
+    }));
+
+    // 出現時の追加粒子
+    for (const pos of DEVICE_REVIVAL_POSITIONS) {
+      const particles = [];
+
+      for (let i = 0; i < 24; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 110 + Math.random() * 260;
+
+        particles.push({
+          x: pos.x,
+          y: pos.y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          size: 2 + Math.random() * 5,
+          life: 0.8,
+          maxLife: 0.8
+        });
+      }
+
+      deviceEffects.push({
+        x: pos.x,
+        y: pos.y,
+        timer: 0.75,
+        particles,
+        ringRadius: 8
+      });
+    }
+  }
+
+  for (const flash of revival.flashes) flash.timer -= dt;
+  revival.flashes = revival.flashes.filter(flash => flash.timer > 0);
+
+  if (revival.timer >= DEVICE_REVIVAL_DURATION) deviceRevival = null;
+
+}
+
+
+// ========================================
+// 復活演出の描画
+// ========================================
+
+function drawDeviceRevival() {
+
+  if (!deviceRevival) return;
+
+  const revival = deviceRevival;
+  const progress = Math.min(1, revival.timer / DEVICE_REVIVAL_DURATION);
+
+  ctx.save();
+
+  // 4か所の魔法陣
+  for (let i = 0; i < DEVICE_TOTAL; i++) {
+    const pos = DEVICE_REVIVAL_POSITIONS[i];
+    const appear = Math.min(1, revival.timer / 0.55);
+    const radius = 25 + appear * 38;
+    const rotation = revival.timer * (i % 2 === 0 ? 1.8 : -1.8);
+
+    ctx.save();
+    ctx.translate(pos.x, pos.y);
+    ctx.rotate(rotation);
+    ctx.globalAlpha = (1 - progress * 0.28) * appear;
+    ctx.strokeStyle = "#83edff";
+    ctx.lineWidth = 2;
+    ctx.shadowColor = "#4bdcff";
+    ctx.shadowBlur = 22;
+
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 0.68, 0, Math.PI * 2);
+    ctx.stroke();
+
+    for (let j = 0; j < 8; j++) {
+      const angle = j / 8 * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(angle) * radius * 0.76, Math.sin(angle) * radius * 0.76);
+      ctx.lineTo(Math.cos(angle) * radius * 1.08, Math.sin(angle) * radius * 1.08);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  // 4基を結ぶエネルギーライン
+  const lineAlpha = Math.max(0, Math.min(1, (revival.timer - 1.25) / 0.55));
+  if (lineAlpha > 0) {
+    ctx.globalAlpha = lineAlpha;
+    ctx.strokeStyle = "#a4f5ff";
+    ctx.lineWidth = 3;
+    ctx.shadowColor = "#55dfff";
+    ctx.shadowBlur = 20;
+    ctx.beginPath();
+
+    for (let i = 0; i < DEVICE_TOTAL; i++) {
+      const pos = DEVICE_REVIVAL_POSITIONS[i];
+      if (i === 0) ctx.moveTo(pos.x, pos.y);
+      else ctx.lineTo(pos.x, pos.y);
+    }
+    ctx.stroke();
+  }
+
+  // 集束するエネルギー粒子
+  for (const p of revival.particles) {
+    const dx = p.targetX - p.x;
+    const dy = p.targetY - p.y;
+    const distance = Math.sqrt(dx * dx + dy * dy);
+    const alpha = Math.max(0, Math.min(1, distance / 65));
+
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = "#d9fbff";
+    ctx.shadowColor = "#58dfff";
+    ctx.shadowBlur = 16;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size * (0.85 + Math.sin(p.phase) * 0.2), 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // 装置出現時の閃光と拡大リング
+  for (const flash of revival.flashes) {
+    const t = 1 - flash.timer / flash.maxTimer;
+    const radius = 22 + t * 105;
+
+    ctx.globalAlpha = Math.max(0, flash.timer / flash.maxTimer);
+    ctx.fillStyle = "#ffffff";
+    ctx.shadowColor = "#75eaff";
+    ctx.shadowBlur = 38;
+    ctx.beginPath();
+    ctx.arc(flash.x, flash.y, 10 + (1 - t) * 14, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "#baf8ff";
+    ctx.lineWidth = 5 - t * 3;
+    ctx.beginPath();
+    ctx.arc(flash.x, flash.y, radius, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+
+}
+
+
+// ========================================
+// 復活演出を完了
+// ========================================
+
+function finishFloatingDeviceRevival() {
+
+  if (deviceRevival && !deviceRevival.initialized) {
+    initializeFloatingDevices();
+  }
+
+  deviceRevival = null;
+
+}
 
 
 // ========================================
@@ -1351,7 +1597,6 @@ function damageFloatingDevice(device) {
 
 }
 
-
 // ========================================
 // 浮遊装置を更新
 // ========================================
@@ -1429,6 +1674,8 @@ function updateFloatingDevices(dt) {
 function updateFloatingDeviceEffects(dt) {
 
   if (!bossStageActive) return;
+
+  updateDeviceRevival(dt);
 
   for (const effect of deviceEffects) {
 
@@ -1602,6 +1849,8 @@ function drawFloatingDeviceEffects() {
 
   if (!bossStageActive) return;
 
+  drawDeviceRevival();
+
   for (const effect of deviceEffects) {
 
     const alpha = Math.max(0, effect.timer / 0.4);
@@ -1719,5 +1968,6 @@ function resetFloatingDevices() {
   deviceProjectiles = [];
 
   bossBarrierActive = true;
+  deviceRevival = null;
 
 }

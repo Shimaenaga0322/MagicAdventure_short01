@@ -13,6 +13,8 @@ const BGM_TRACKS = {
 
   title: new Audio("Final_Judgement_3.mp3"),
 
+  normal: new Audio("白昼夢.mp3"),
+
   bossIntro: new Audio("Final_Judgement.mp3"),
 
   bossLoop: new Audio("Final_Judgement_2.mp3"),
@@ -119,6 +121,14 @@ function updateBGM() {
 
   if (!bgmUnlocked) return;
 
+  // ボス撃破演出中はタイトル曲を維持
+  if (gameState === "bossDefeat") {
+    if (currentBGMKey !== "title") {
+      playBGM("title", true);
+    }
+    return;
+  }
+
   // ----------------------------------------
   // ボスステージ
   // ----------------------------------------
@@ -156,6 +166,14 @@ function updateBGM() {
 
   }
 
+   else if(
+    gameState === "play"
+  ){
+      playBGM("normal", true);
+
+      return;
+  }
+
   // それ以外では停止
   stopBGM();
 
@@ -167,6 +185,14 @@ function updateBGM() {
 // ========================================
 
 BGM_TRACKS.bossIntro.addEventListener("ended", () => {
+
+    // ボス撃破演出中はタイトル曲を維持
+  if (gameState === "bossDefeat") {
+    if (currentBGMKey !== "title") {
+      playBGM("title", true);
+    }
+    return;
+  }
 
   if (!bossStageActive) return;
 

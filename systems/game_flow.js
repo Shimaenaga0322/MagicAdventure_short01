@@ -49,20 +49,24 @@ function startSelectedStage() {
 // Tutorial Stage開始
 // ========================================
 
+// ========================================
+// Tutorial Stage開始
+// ========================================
+
 function startTutorialStage() {
 
   // ボスステージの残留データを破棄
   cleanupBossStage();
 
-  // チュートリアルを初期化
-  resetGame();
-
+  // Tutorialのマップを先に設定
   initializeStage();
+
+  // ゲームデータを初期化
+  resetGame();
 
   gameState = "play";
 
 }
-
 
 // ========================================
 // Boss Stage開始
